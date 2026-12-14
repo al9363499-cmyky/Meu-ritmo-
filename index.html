@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4a148c">
+<title>Meu Ritmo</title>
+<style>
+ :root{--r:#4a148c;--r2:#7b1fa2;--r3:#ba68c8;--l:#f3e5f5}
+ *{-webkit-tap-highlight-color:transparent}
+ body{font-family:system-ui,sans-serif;margin:0;background:#fff;color:#2a1240;padding-bottom:30px}
+ #splash{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;background:linear-gradient(160deg,#2a0a4f,#6a1b9a 60%,#ab47bc)}
+ #splash img{width:70vw;max-width:300px;border-radius:28px;box-shadow:0 0 40px #e1bee7aa}
+ #splash h1{margin:22px 0 6px;font-size:36px;letter-spacing:1px}
+ #splash p{max-width:300px;font-style:italic;opacity:.9;min-height:60px}
+ #splash button{background:#fff;color:var(--r);border:0;border-radius:30px;padding:14px 44px;font-size:18px;font-weight:bold}
+ header{background:linear-gradient(135deg,var(--r),var(--r2));color:#fff;padding:14px 12px 18px;border-radius:0 0 24px 24px;box-shadow:0 4px 16px #4a148c44}
+ .nav{display:flex;justify-content:space-between;align-items:center;text-transform:capitalize}
+ .nav button{background:#ffffff22;border:0;color:#fff;font-size:20px;border-radius:50%;width:40px;height:40px}
+ #frase{margin:10px 6px 0;text-align:center;font-size:14px;font-style:italic;opacity:.92}
+ #grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:12px}
+ .d{aspect-ratio:1;border-radius:12px;background:var(--l);border:0;font-size:14px;color:var(--r)}
+ .d.p{background:var(--r3);color:#fff}
+ .d.g{background:var(--r);color:#fff}
+ .d.sel{outline:3px solid var(--r2);outline-offset:1px}
+ .card{margin:10px 12px;background:#fff;border:1px solid #e1bee7;border-radius:18px;padding:14px;box-shadow:0 2px 10px #7b1fa222}
+ .card h3{margin:0 0 8px;color:var(--r)}
+ label{display:block;margin-top:10px;font-weight:bold;color:var(--r2)}
+ input,textarea{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border:1px solid #ce93d8;border-radius:12px;background:#fdf8fe}
+ .row button{font-size:16px;margin:4px 4px 0 0;padding:9px 16px;border:0;border-radius:20px;background:var(--r2);color:#fff}
+ #barra{height:10px;background:var(--l);border-radius:8px;overflow:hidden;margin-top:6px}
+ #barra div{height:100%;width:0;background:linear-gradient(90deg,var(--r3),var(--r));transition:width .4s}
+</style></head><body>
+<div id="splash">
+ <img src="capa.jpg" alt="">
+ <h1>Meu Ritmo</h1>
+ <p id="fraseS"></p>
+ <button onclick="splash.style.display='none'">Entrar</button>
+</div>
+<header>
+ <div class="nav"><button onclick="mes(-1)">◀</button><b id="titulo"></b><button onclick="mes(1)">▶</button></div>
+ <div id="frase"></div>
+</header>
+<div id="grid"></div>
+<div class="card">
+ <h3 id="dia"></h3>
+ <div>Metas do dia</div><div id="barra"><div></div></div>
+ <label>Água: <span id="aguaV">0</span> ml</label>
+ <div class="row"><button onclick="agua(250)">+250</button><button onclick="agua(500)">+500</button><button onclick="agua(-250)">-250</button></div>
+ <label>Refeições</label><textarea id="comida" rows="3"></textarea>
+ <label>Treino</label><input id="treino">
+ <label>Horas de sono</label><input id="sono" type="number" step="0.5">
+ <label>Anotações</label><textarea id="nota" rows="3"></textarea>
+</div>
+<script>
+const FRASES=['Você está se tornando a pessoa que sempre quis ser.','Um dia de cada vez, um hábito de cada vez.','Constância vence motivação.','Seu corpo ouve tudo o que sua mente diz. Fale bem com ele.','Pequenos passos todos os dias constroem grandes mudanças.','Disciplina é um ato de amor com o seu futuro.','Não precisa ser perfeito, precisa ser feito.','Hoje você está mais forte do que ontem.'];
+const f=FRASES[new Date().getDate()%FRASES.length];
+fraseS.textContent=f;frase.textContent=f;
+function key(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+let ref=new Date(),sel=key(new Date());
+const db=JSON.parse(localStorage.getItem('meuritmo')||'{}');
+function get(k){return db[k]||(db[k]={agua:0,comida:'',treino:'',sono:'',nota:''})}
+function metas(r){return (r.agua>=2000)+!!r.comida+!!r.treino+(r.sono>=7)}
+function save(){localStorage.setItem('meuritmo',JSON.stringify(db));desenha();barraAtual()}
+function mes(n){ref.setMonth(ref.getMonth()+n);desenha()}
+function agua(n){const r=get(sel);r.agua=Math.max(0,r.agua+n);save();carrega()}
+function barraAtual(){barra.firstChild.style.width=metas(get(sel))*25+'%'}
+function desenha(){
+ const y=ref.getFullYear(),m=ref.getMonth();
+ titulo.textContent=ref.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+ grid.innerHTML='';
+ const ini=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
+ for(let i=0;i<ini;i++)grid.appendChild(document.createElement('div'));
+ for(let d=1;d<=n;d++){
+  const k=key(new Date(y,m,d)),r=db[k],b=document.createElement('button');
+  b.textContent=d;b.className='d';
+  if(r){const s=metas(r);if(s>=3)b.classList.add('g');else if(s>0||r.nota)b.classList.add('p')}
+  if(k===sel)b.classList.add('sel');
+  b.onclick=()=>{sel=k;carrega();desenha()};
+  grid.appendChild(b)}
+}
+function carrega(){
+ const r=get(sel);dia.textContent=sel.split('-').reverse().join('/');
+ aguaV.textContent=r.agua;comida.value=r.comida;treino.value=r.treino;sono.value=r.sono;nota.value=r.nota;barraAtual()}
+['comida','treino','sono','nota'].forEach(id=>document.getElementById(id).oninput=e=>{get(sel)[id]=e.target.value;save()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+desenha();carrega();
+</script></body></html>
